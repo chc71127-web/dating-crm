@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社交與情感管理系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans">
+    <div id="app" class="max-w-6xl mx-auto p-4 sm:p-6">
+        
+        <nav class="flex space-x-4 mb-8 border-b border-gray-300 pb-4">
+            <button @click="currentTab = 'crm'" :class="{'text-blue-600 font-bold border-b-2 border-blue-600': currentTab === 'crm'}" class="pb-2 text-lg">🎯 實戰 CRM</button>
+            <button @click="currentTab = 'knowledge'" :class="{'text-blue-600 font-bold border-b-2 border-blue-600': currentTab === 'knowledge'}" class="pb-2 text-lg">📚 階段與知識庫</button>
+            <button @click="currentTab = 'mindset'" :class="{'text-blue-600 font-bold border-b-2 border-blue-600': currentTab === 'mindset'}" class="pb-2 text-lg">🧘‍♂️ 心態筆記</button>
+        </nav>
+
+        <div v-if="currentTab === 'crm'">
+            <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+                <h2 class="text-xl font-bold mb-4">新增互動對象</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                    <input v-model="newGirl.name" type="text" placeholder="稱呼 / 暱稱" class="border p-2 rounded">
+                    <select v-model="newGirl.source" class="border p-2 rounded">
+                        <option disabled value="">選擇來源</option>
+                        <option v-for="src in sources" :key="src">{{ src }}</option>
+                    </select>
+                    <select v-model="newGirl.stage" class="border p-2 rounded">
+                        <option disabled value="">當前階段</option>
+                        <option v-for="stg in stages" :key="stg">{{ stg }}</option>
+                    </select>
+                    <button @click="addGirl" class="bg-blue-600 text-white p-2 rounded hover:bg-blue-700">➕ 新增</button>
+                </div>
+            </div>
+
+            <h2 class="text-xl font-bold mb-4">當前互動名單</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div v-for="(girl, index) in girls" :key="index" class="bg-white p-6 rounded-lg shadow-md border-t-4 border-blue-500">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-xl font-bold">{{ girl.name }}</h3>
+                        <span class="bg-gray-200 text-sm px-2 py-1 rounded text-gray-700">{{ girl.source }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-sm font-bold text-gray-600">當前階段：</label>
+                        <select v-model="girl.stage" @change="saveData" class="w-full border p-1 rounded mt-1 bg-blue-50">
+                            <option v-for="stg in stages" :key="stg">{{ stg }}</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-sm font-bold text-gray-600">收集到的指標 (IOI/窗口)：</label>
+                        <textarea v-model="girl.indicators" @blur="saveData" rows="2" class="w-full border p-2 rounded mt-1 text-sm" placeholder="例如：主動開話題、秒回..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-sm font-bold text-gray-600">筆記與下一步：</label>
+                        <textarea v-model="girl.notes" @blur="saveData" rows="2" class="w-full border p-2 rounded mt-1 text-sm" placeholder="例如：預計週末約去居酒屋..."></textarea>
+                    </div>
+                    <button @click="removeGirl(index)" class="text-red-500 text-sm mt-2 hover:underline">刪除記錄</button>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="currentTab === 'knowledge'">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div v-for="(kb, index) in knowledgeBase" :key="index" class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-bold mb-2 text-indigo-700">階段：{{ kb.stage }}</h3>
+                    <div class="mb-4">
+                        <label class="text-sm font-bold text-gray-600">此階段目標：</label>
+                        <input v-model="kb.goal" @blur="saveData" class="w-full border-b p-1 mt-1 text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">知識點與導師筆記 (可隨時修改)：</label>
+                        <textarea v-model="kb.content" @blur="saveData" rows="6" class="w-full border p-2 rounded mt-1 text-sm bg-gray-50"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="currentTab === 'mindset'">
+            <div class="bg-white p-6 rounded-lg shadow-md h-full">
+                <h2 class="text-xl font-bold mb-4">🧘‍♂️ 核心心態與自我覺察</h2>
+                <p class="text-sm text-gray-500 mb-4">看完影片或約會結束後，在這裡記錄你的感悟，隨時提醒自己。</p>
+                <textarea v-model="mindset" @blur="saveData" rows="15" class="w-full border p-4 rounded text-base leading-relaxed bg-yellow-50" placeholder="例如：保持無需求感、不要過度投資..."></textarea>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    currentTab: 'crm',
+                    sources: ['Tinder', 'Bumble', 'Omi', '探探', '生活圈/實體活動'],
+                    stages: ['1. 破冰與建立舒適', '2. 穩定互動', '3. 曖昧與吸引力疊加', '4. 釋放窗口與邀約', '5. 實體約會/親密升溫', '6. 冷卻/封存'],
+                    newGirl: { name: '', source: '', stage: '', indicators: '', notes: '' },
+                    girls: [],
+                    knowledgeBase: [
+                        { stage: '1. 破冰與建立舒適', goal: '降低防禦心，建立基本資訊交換', content: '導師重點：\n- 開場不要連續提問查戶口\n- 用陳述句代替問句\n- 尋找共同興趣' },
+                        { stage: '2. 穩定互動', goal: '提供情緒價值，展現生活框架', content: '導師重點：\n- 控制回覆頻率，不要秒回\n- 適時植入自己的生活高價值動態' },
+                        { stage: '3. 曖昧與吸引力疊加', goal: '推拉測試，製造情緒波動', content: '導師重點：\n- 嘗試輕微的調侃與打壓 (推)\n- 給予肯定與讚美 (拉)' },
+                        { stage: '4. 釋放窗口與邀約', goal: '測試邀約意願，敲定見面', content: '導師重點：\n- 模糊邀約：「下次一起去吃...」\n- 捕捉 IOI（她主動報備、分享食物照片）' },
+                        { stage: '5. 實體約會/親密升溫', goal: '真實互動，進階肢體接觸', content: '導師重點：\n- 安排轉場（例如先吃晚餐，再散步去喝一杯）\n- 注意肢體接觸的升級階梯' }
+                    ],
+                    mindset: '【我的心態建設】\n\n1. 真正的吸引力來自於對自己生活的熱愛。\n2. 允許對方不喜歡我，不強求結果。'
+                }
+            },
+            mounted() {
+                this.loadData();
+            },
+            methods: {
+                addGirl() {
+                    if (this.newGirl.name && this.newGirl.source && this.newGirl.stage) {
+                        this.girls.push({ ...this.newGirl });
+                        this.newGirl = { name: '', source: '', stage: '', indicators: '', notes: '' };
+                        this.saveData();
+                    } else {
+                        alert('請填寫姓名、來源與當前階段！');
+                    }
+                },
+                removeGirl(index) {
+                    if(confirm('確定要刪除這筆紀錄嗎？')) {
+                        this.girls.splice(index, 1);
+                        this.saveData();
+                    }
+                },
+                saveData() {
+                    const dataToSave = {
+                        girls: this.girls,
+                        knowledgeBase: this.knowledgeBase,
+                        mindset: this.mindset
+                    };
+                    localStorage.setItem('datingCrmData', JSON.stringify(dataToSave));
+                },
+                loadData() {
+                    const savedData = localStorage.getItem('datingCrmData');
+                    if (savedData) {
+                        const parsed = JSON.parse(savedData);
+                        this.girls = parsed.girls || [];
+                        if (parsed.knowledgeBase) this.knowledgeBase = parsed.knowledgeBase;
+                        if (parsed.mindset) this.mindset = parsed.mindset;
+                    } else {
+                        // 預設一筆範例資料
+                        this.girls = [
+                            { name: '小雅 (範例)', source: 'Bumble', stage: '4. 釋放窗口與邀約', indicators: '會主動傳美食照片', notes: '提議去 十二段鍋物堂 或 莆田，看她喜歡哪種' },
+                            { name: 'Chloe (範例)', source: 'Omi', stage: '5. 實體約會/親密升溫', indicators: '走路時靠很近', notes: '上次去 嵩 sung 美村 氣氛不錯，準備規劃二次約會去 吳留手' }
+                        ];
+                        this.saveData();
+                    }
+                }
+            }
+        }).mount('#app')
+    </script>
+</body>
+</html>
